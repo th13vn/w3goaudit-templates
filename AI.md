@@ -62,6 +62,8 @@ name regex:
       takeover: possible
 ```
 
+Exact storage-struct library edges are static dispatch evidence only; templates must not treat them as proof of arbitrary storage alias equivalence or exploitability.
+
 Constructor disabling, mutex state, proxy linkage, deployment authority, and
 atomicity remain internal lifecycle evidence. They are not public template
 options. Missing, unresolved, ambiguous, or incomplete positive evidence fails
