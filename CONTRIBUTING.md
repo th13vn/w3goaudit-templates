@@ -5,8 +5,11 @@ Thank you for improving the official security rule pack for
 the number of warnings. The goal is to encode vulnerability mechanisms with
 evidence that an auditor can verify quickly.
 
-Pack `v3.0.1` requires W3GoAudit `v0.7.0` or newer. Use the paired W3GoAudit
-`v0.7.0` engine when validating a rule.
+Pack `v3.0.1` requires W3GoAudit `v0.7.0` or newer. Check the minimum
+version separately from the current integration build. Test
+against the intended core binary and select this checkout with `--template`.
+Do not include target names, credentials, scan outputs or private rules in
+fixtures, comments, release notes or example commands.
 
 ## 1. Template Shape
 
@@ -76,7 +79,7 @@ Caller self-scoping:
 Initializer takeover:
 
 ```yaml
-- func_name: '(?i)^(initialize|initialise|init|__init|setup)$'
+- func_name: '^(?:(?i:initialize|initialise|init|__init)|setup)$'
 - preset:
     initializer:
       takeover: possible
@@ -108,7 +111,7 @@ A rule is not ready until the core repository includes all applicable cases:
 4. Ambiguous, unresolved, or incomplete controls that must fail closed.
 5. Repeated execution and source/cache parity.
 
-Run the engine against the pack:
+Run these commands in the sibling W3GoAudit core checkout, with both repositories under the same parent:
 
 ```bash
 go build -trimpath -o /tmp/w3goaudit ./cmd/w3goaudit
@@ -165,5 +168,5 @@ semantic capability. Do not compensate with a broad production regex.
 
 A pull request must list the vulnerable and safe cases, explain the evidence and
 false-positive boundary, report the exact verification commands, update
-`README.md`, `AI.md`, `CHANGELOG.md`, and relevant docs, and identify the minimum
+`README.md`, `CHANGELOG.md`, and relevant docs, and identify the minimum
 W3GoAudit version.

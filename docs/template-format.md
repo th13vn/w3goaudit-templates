@@ -8,6 +8,9 @@ This guide is the approachable pack-facing reference. The complete engine
 grammar lives in
 [`w3goaudit/docs/wql-syntax.md`](https://github.com/th13vn/w3goaudit/blob/main/docs/wql-syntax.md).
 
+The pack's engine floor is a load requirement. A core report option such as
+`--review` is not a WQL key and does not affect whether a template matches.
+
 ## 1. Document Shape
 
 A file has exactly two top-level blocks:
@@ -198,7 +201,7 @@ does not accept `principal`.
 ### Initializer first-call takeover
 
 ```yaml
-- func_name: '(?i)^(initialize|initialise|init|__init|setup)$'
+- func_name: '^(?:(?i:initialize|initialise|init|__init)|setup)$'
 - preset:
     initializer:
       takeover: possible
@@ -287,9 +290,9 @@ cannot be mixed with top-level `select` or `where` in the same query.
 ```yaml
 meta:
   id: HIGH-UNPROTECTED-INITIALIZER
-  title: Unprotected initializer
+  title: "Unprotected initializer (anyone can become owner)"
   severity: HIGH
-  confidence: HIGH
+  confidence: MEDIUM
   description: >
     An initializer entry can be claimed by its first caller and writes state.
   recommendation: >
@@ -298,7 +301,7 @@ meta:
 query:
   from: entry_function
   where:
-    - func_name: '(?i)^(initialize|initialise|init|__init|setup)$'
+    - func_name: '^(?:(?i:initialize|initialise|init|__init)|setup)$'
     - preset:
         initializer:
           takeover: possible
@@ -306,12 +309,15 @@ query:
         preset:
           authorization:
             type: protected
+    - not:
+        modifier: "(?i)(initializer|reinitializer)"
     - has:
         block: state_write
 ```
 
-The regex identifies initializer intent. The lifecycle preset proves that the
-first caller can take over. The authorization preset excludes independently
+The regex treats `setup` as case-sensitive to avoid matching the Foundry
+`setUp` test hook. See the [complete metadata](../official/high/unprotected-initializer.yaml).
+The lifecycle preset checks the modeled first-call takeover condition. The authorization preset excludes independently
 protected entries. The state-write matcher supplies concrete vulnerability
 evidence and an actionable anchor.
 
@@ -324,6 +330,6 @@ evidence and an actionable anchor.
 - Vulnerable and safe fixtures are present.
 - Ambiguous and unresolved evidence fails closed.
 - Repeated source and cached-database scans agree.
-- `AI.md`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and relevant docs are
+- `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and relevant docs are
   updated.
 - The downloadable and embedded `official/` trees are byte-identical.

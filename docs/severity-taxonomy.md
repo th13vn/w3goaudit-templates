@@ -21,7 +21,7 @@ pattern is a true positive.
 | Level | Definition | Typical examples |
 | --- | --- | --- |
 | `CRITICAL` | Direct, near-certain loss of funds or total contract compromise; little or no precondition. | Delegatecall to a user-controlled address, unprotected `selfdestruct`. |
-| `HIGH` | Serious impact — fund loss, privilege escalation, or unrecoverable corruption — under realistic conditions. | Unprotected ETH withdrawal, reentrancy, unprotected initializer, arbitrary `transferFrom`, weak PRNG used for value. |
+| `HIGH` | Serious impact — fund loss, privilege escalation, or unrecoverable corruption — under realistic conditions. | Reentrancy, an unprotected initializer or weak randomness used for value. |
 | `MEDIUM` | Meaningful risk with a conditional impact, or a strong security/correctness smell that frequently precedes a bug. | Unchecked low-level/`send` return value, `tx.origin` auth, division-before-multiply, strict equality on balances. |
 | `LOW` | Minor risk or a hardening opportunity; limited or indirect impact. | Defensive-coding gaps, low-impact gas/footgun patterns. |
 | `INFO` | Informational only; no direct security impact. | Stylistic or advisory observations. |
@@ -47,28 +47,24 @@ means "definitely present, moderate impact."
 
 ## 3. OWASP Smart Contract Top 10 (2025) mapping
 
-> **No emitted field yet.** The engine's template `meta` struct has no `owasp`
-> or `cwe` field — both are silently ignored if added to a YAML file, and none
-> of the official templates use them. This table is therefore an **authoring
-> aid**: use it to reason about what a rule detects and to pick a `references`
-> link, not as a field the scanner outputs. If/when dedicated classification
-> fields land in the engine, this section becomes their reference.
+> The strict WQL loader rejects unknown metadata keys. Use `references` for
+> external classification links. Do not add `owasp` or `cwe` fields.
 
 The mapping below is against the **OWASP Smart Contract Top 10 (2025)** — the
 smart-contract-specific taxonomy, *not* the general web Top 10.
 
-| Code | Category | Representative official templates |
+| Code | Category | Example from the current catalog |
 | --- | --- | --- |
-| `SC01:2025` | Access Control Vulnerabilities | Unprotected initializer, unrestricted `transferOwnership`, unprotected `selfdestruct`, unprotected ETH withdrawal |
-| `SC02:2025` | Logic Errors | Delegatecall to user-controlled address, arbitrary low-level call, boolean constant misuse, `^` vs `**` misuse |
-| `SC03:2025` | Reentrancy Attacks | Reentrancy (state write after external call), reentrancy via `balanceOf` delta |
-| `SC04:2025` | Lack of Input Validation | Arbitrary `transferFrom`, delegatecall on unchecked target |
-| `SC05:2025` | Integer Overflow & Underflow | Arithmetic in `unchecked` block, division-before-multiply |
-| `SC06:2025` | Insecure Randomness | Weak randomness from block variables |
-| `SC07:2025` | Unchecked External Calls | Unchecked low-level call / `send` / ERC20 transfer return value |
-| `SC08:2025` | Denial of Service | `msg.value` in a loop, delegatecall in a loop |
-| `SC09:2025` | Gas Limit Vulnerabilities | Loop-bound issues affecting gas |
-| `SC10:2025` | Improper Upgradeability / misc. | Proxy storage layout collision, unprotected initializer |
+| `SC01:2025` | Access control | Unprotected initializer or unrestricted ownership transfer |
+| `SC02:2025` | Logic errors | Incorrect exponentiation |
+| `SC03:2025` | Reentrancy | State update after an external call |
+| `SC04:2025` | Input validation | Caller-controlled call target |
+| `SC05:2025` | Arithmetic | Arithmetic in an unchecked block |
+| `SC06:2025` | Randomness | Weak randomness from block variables |
+| `SC07:2025` | Unchecked calls | Unchecked send or low-level call |
+| `SC08:2025` | Denial of service | No dedicated detector in this pack |
+| `SC09:2025` | Gas limits | No dedicated detector in this pack |
+| `SC10:2025` | Upgradeability | Unprotected initializer |
 
 Cross-cutting patterns may map to more than one category — pick the **primary**
 risk the rule detects. Signature malleability, `tx.origin` authentication, and

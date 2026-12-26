@@ -21,22 +21,24 @@ mechanisms.
 
 ## Install and Update
 
-Install the engine:
+Core **v0.9.0** embeds the same 20 rule definitions as pack v3.0.1. Installing
+rules does not change the parser, cache format or report profiles.
 
 ```bash
-go install github.com/th13vn/w3goaudit/cmd/w3goaudit@v0.7.0
-```
-
-The first scan downloads the latest release of this repository into
-`~/.w3goaudit/templates`. Refresh it explicitly at any time:
-
-```bash
+go install github.com/th13vn/w3goaudit/cmd/w3goaudit@latest
+w3goaudit --version
 w3goaudit --update-templates
+w3goaudit --list-templates
 ```
+
+To check the rules in this checkout rather than the managed copy, run
+`w3goaudit --list-templates --template ./official`. With no explicit template
+path, the scanner can provision its managed home if it is empty. Updating that
+home fetches the latest published pack, not changes in this checkout.
 
 W3GoAudit writes the installed release tag to
 `~/.w3goaudit/templates/.version`. If the network is unavailable, the binary
-uses its byte-identical embedded `official/` pack.
+can use its embedded fallback. Check the binary version and selected template path when comparing results.
 
 Template precedence is:
 
@@ -53,9 +55,9 @@ w3goaudit-templates/
 │   ├── high/         # 10 detectors
 │   └── medium/       # 8 detectors
 ├── docs/
+│   ├── detector-authoring.md
 │   ├── template-format.md
 │   └── severity-taxonomy.md
-├── AI.md
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── README.md
@@ -68,12 +70,15 @@ Every template has `meta` plus one `query`. A normal query uses
 alternative shapes. Inheritance and dispatch are automatic. There is no runtime
 syntax or compatibility mapping.
 
+This shortened example illustrates the receiver check. For all exclusions use
+[the shipped rule](official/critical/delegatecall-user-input.yaml).
+
 ```yaml
 meta:
   id: CRITICAL-DELEGATECALL-USER-INPUT
   title: Delegatecall to user-controlled address
   severity: CRITICAL
-  confidence: HIGH
+  confidence: MEDIUM
   description: >
     A caller-controlled address is used as a delegatecall target.
   recommendation: >
@@ -122,7 +127,7 @@ Select initializer-like entry functions with ordinary WQL, then require the
 narrow takeover predicate:
 
 ```yaml
-- func_name: '(?i)^(initialize|initialise|init|__init|setup)$'
+- func_name: '^(?:(?i:initialize|initialise|init|__init)|setup)$'
 - preset:
     initializer:
       takeover: possible
@@ -155,23 +160,23 @@ for the authoritative engine reference.
 
 | ID | Title | Severity | Confidence |
 |---|---|---|---|
-| `CRITICAL-DELEGATECALL-USER-INPUT` | Delegatecall to user-controlled address | CRITICAL | HIGH |
+| `CRITICAL-DELEGATECALL-USER-INPUT` | Delegatecall to user-controlled address | CRITICAL | MEDIUM |
 | `CRITICAL-SELFDESTRUCT-UNPROTECTED` | Unprotected selfdestruct | CRITICAL | HIGH |
-| `HIGH-ARBITRARY-LOW-LEVEL-CALL` | Arbitrary low-level call (user-controlled target and calldata) | HIGH | MEDIUM |
+| `HIGH-ARBITRARY-LOW-LEVEL-CALL` | Arbitrary low-level call (user-controlled target and calldata) | HIGH | LOW |
 | `HIGH-ENCODE-PACKED-COLLISION` | Hash collision via abi.encodePacked with multiple dynamic arguments | HIGH | MEDIUM |
 | `HIGH-INCORRECT-EXP` | Suspicious use of ^ (bitwise XOR, likely meant **) | HIGH | MEDIUM |
 | `HIGH-MSG-VALUE-IN-LOOP` | msg.value effect repeats inside a loop | HIGH | MEDIUM |
 | `HIGH-NO-SLIPPAGE-CHECK` | AMM swap with no slippage bound (amountOutMin = 0) | HIGH | MEDIUM |
-| `HIGH-REENTRANCY-PATTERN` | Potential reentrancy: state variable modification | HIGH | MEDIUM |
+| `HIGH-REENTRANCY-PATTERN` | Potential reentrancy: state variable modification | HIGH | LOW |
 | `HIGH-UNCHECKED-ERC20-TRANSFER` | Unchecked ERC20 transfer or transferFrom return value | HIGH | MEDIUM |
-| `HIGH-UNPROTECTED-INITIALIZER` | Unprotected initializer (anyone can become owner) | HIGH | HIGH |
+| `HIGH-UNPROTECTED-INITIALIZER` | Unprotected initializer (anyone can become owner) | HIGH | MEDIUM |
 | `HIGH-UNRESTRICTED-TRANSFEROWNERSHIP` | Unrestricted transferOwnership | HIGH | MEDIUM |
 | `HIGH-WEAK-PRNG` | Weak randomness from block variables | HIGH | MEDIUM |
 | `MEDIUM-BIDI-CHARACTERS` | Unicode bidirectional control characters in source (Trojan Source) | MEDIUM | HIGH |
-| `MEDIUM-DANGEROUS-STRICT-EQUALITY` | Dangerous strict equality on externally influenced balance | MEDIUM | HIGH |
-| `MEDIUM-DIVIDE-BEFORE-MULTIPLY` | Division before multiplication (precision loss) | MEDIUM | HIGH |
+| `MEDIUM-DANGEROUS-STRICT-EQUALITY` | Dangerous strict equality on externally influenced balance | MEDIUM | MEDIUM |
+| `MEDIUM-DIVIDE-BEFORE-MULTIPLY` | Division before multiplication (precision loss) | MEDIUM | LOW |
 | `MEDIUM-TX-ORIGIN-AUTH` | tx.origin used for authentication | MEDIUM | HIGH |
-| `MEDIUM-UNCHECKED-ARITHMETIC` | Arithmetic in unchecked block (potential overflow) | MEDIUM | MEDIUM |
+| `MEDIUM-UNCHECKED-ARITHMETIC` | Arithmetic in unchecked block (potential overflow) | MEDIUM | LOW |
 | `MEDIUM-UNCHECKED-LOWLEVEL-CALL` | Unchecked low-level call return value | MEDIUM | MEDIUM |
 | `MEDIUM-UNCHECKED-SEND` | Unchecked send() return value | MEDIUM | HIGH |
 | `MEDIUM-VIEW-PURE-MODIFIES-STATE` | view/pure function modifies state | MEDIUM | HIGH |
